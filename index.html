@@ -1,64 +1,226 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <title>مصاريفي</title>
-  <style>
-    body { font-family: sans-serif; margin: 0; padding: 16px;
-           background: var(--tg-theme-bg-color, #fff);
-           color: var(--tg-theme-text-color, #000); }
-    input { width: 100%; padding: 12px; margin: 6px 0; font-size: 16px;
-            box-sizing: border-box; border-radius: 8px; border: 1px solid #ccc; }
-    button { width: 100%; padding: 12px; font-size: 16px; border: 0;
-             border-radius: 8px; background: #2481cc; color: #fff; }
-    li { padding: 8px 0; border-bottom: 1px solid #8884; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مصاريفي</title>
+<style>
+:root{--bg:#163d3a;--card:#1f4d49;--line:#2f6660;--text:#f6efdc;--muted:#a9c9c1;--gold:#e8c980;--bad:#f0a08a;--good:#9fd8b0}
+*{box-sizing:border-box}
+body{margin:0;padding:14px 14px 48px;background:var(--bg);color:var(--text);font-family:-apple-system,Tahoma,Arial,sans-serif;font-size:16px;line-height:1.6}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{margin:0;font-size:26px;color:var(--gold)}
+.hello{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:17px;color:var(--gold)}
+label{display:block;color:var(--muted);font-size:14px;margin-bottom:4px}
+input,select{width:100%;padding:12px;margin-bottom:10px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#12332f;color:var(--text);font-family:inherit}
+button{font-family:inherit;font-size:16px;border:0;border-radius:10px;padding:12px;cursor:pointer}
+.btn{width:100%;background:var(--gold);color:#163d3a;font-weight:700}
+.btn2{width:100%;background:transparent;border:1px solid var(--line);color:var(--muted);margin-top:8px}
+.pill{background:transparent;border:1px solid var(--gold);color:var(--gold);padding:6px 14px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.grid div{background:#12332f;border-radius:10px;padding:8px 4px}
+.grid small{display:block;color:var(--muted);font-size:12px}
+.grid b{font-size:14px;word-break:break-word}
+.bar{height:10px;background:#12332f;border-radius:6px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:6px}
+.row{margin-bottom:14px}
+.row .h{display:flex;justify-content:space-between;font-size:15px;gap:8px}
+.row .s{color:var(--muted);font-size:12px;margin-top:4px}
+.tip{padding:10px;border-radius:10px;background:#12332f;margin-bottom:8px;font-size:15px;border-right:4px solid var(--gold)}
+.tip.bad{border-color:var(--bad)}
+.tip.good{border-color:var(--good)}
+.it{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);gap:8px}
+.it:last-child{border:0}
+.it small{color:var(--muted);display:block;font-size:12px}
+.del{background:transparent;color:var(--bad);padding:6px 10px;font-size:20px}
+.neg{color:var(--bad)}
+.pos{color:var(--good)}
+.empty{color:var(--muted);text-align:center;padding:8px}
+</style>
 </head>
 <body>
-  <h3 id="hello">مرحباً</h3>
-  <input id="name" placeholder="وش صرفت عليه؟">
-  <input id="amount" type="number" placeholder="المبلغ">
-  <button onclick="addExpense()">إضافة</button>
-  <h4>المجموع: <span id="total">0</span></h4>
-  <ul id="list"></ul>
 
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+<div class="top">
+  <div><h1>مصاريفي</h1><div class="hello" id="hello">إدارة ميزانيتك الشهرية</div></div>
+  <button class="pill" id="curBtn"></button>
+</div>
 
-    const user = tg.initDataUnsafe?.user;
-    if (user) document.getElementById('hello').textContent = 'مرحباً ' + user.first_name;
+<div class="card">
+  <label for="salary">راتبك الشهري</label>
+  <input id="salary" inputmode="decimal" placeholder="مثال: 1000000">
+</div>
 
-    let expenses = [];
-    try { expenses = JSON.parse(localStorage.getItem('expenses') || '[]'); } catch (e) {}
+<div class="card">
+  <h2>ملخص الشهر</h2>
+  <div class="grid">
+    <div><small>الراتب</small><b id="sSal"></b></div>
+    <div><small>المصروف</small><b id="sSpent"></b></div>
+    <div><small>المتبقي</small><b id="sRem"></b></div>
+  </div>
+  <div class="bar"><i id="mainBar" style="width:0;background:var(--gold)"></i></div>
+  <div class="hello" id="pct" style="margin-top:6px"></div>
+</div>
 
-    function render() {
-      const list = document.getElementById('list');
-      list.innerHTML = '';
-      let total = 0;
-      expenses.forEach(e => {
-        total += e.amount;
-        const li = document.createElement('li');
-        li.textContent = e.name + ': ' + e.amount;
-        list.appendChild(li);
-      });
-      document.getElementById('total').textContent = total;
-    }
+<div class="card">
+  <h2>إضافة مصروف</h2>
+  <input id="name" placeholder="وش صرفت عليه؟ (اختياري)">
+  <input id="amount" inputmode="decimal" placeholder="المبلغ">
+  <select id="cat"></select>
+  <button class="btn" id="addBtn">إضافة</button>
+</div>
 
-    function addExpense() {
-      const name = document.getElementById('name').value.trim();
-      const amount = parseFloat(document.getElementById('amount').value);
-      if (!name || isNaN(amount)) return;
-      expenses.push({ name, amount });
-      try { localStorage.setItem('expenses', JSON.stringify(expenses)); } catch (e) {}
-      document.getElementById('name').value = '';
-      document.getElementById('amount').value = '';
-      render();
-    }
-    render();
-  </script>
+<div class="card"><h2>المصاريف حسب التصنيف</h2><div id="cats"></div></div>
+<div class="card"><h2>نصايح</h2><div id="advice"></div></div>
+
+<div class="card">
+  <h2>مصاريف هذا الشهر</h2>
+  <div id="list"></div>
+  <button class="btn2" id="resetBtn">مسح مصاريف هذا الشهر</button>
+</div>
+
+<script>
+var CATS = {
+  food:{n:'أكل وشرب',cap:.18,c:'#e8c980'},
+  rent:{n:'سكن وإيجار',cap:.25,c:'#8fc1e3'},
+  bills:{n:'فواتير',cap:.08,c:'#c7a6e8'},
+  transport:{n:'مواصلات',cap:.08,c:'#9fd8b0'},
+  health:{n:'صحة',cap:.05,c:'#f0a08a'},
+  fun:{n:'ترفيه',cap:.06,c:'#f2b8d0'},
+  shop:{n:'تسوق',cap:.06,c:'#f5d58a'},
+  other:{n:'أخرى',cap:.04,c:'#b8c4cc'}
+};
+var KEY = 'masarefi_v1';
+var S = {salary:0, cur:'IQD', items:[]};
+try { var raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch(e) {}
+
+function $(id){ return document.getElementById(id); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function num(s){
+  s = String(s || '')
+    .replace(/[٠-٩]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+    .replace(/[۰-۹]/g, function(d){ return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+    .replace(/[,٬،\s]/g, '').replace('٫', '.');
+  return parseFloat(s);
+}
+function fmt(n){
+  if (S.cur === 'USD') return '$' + n.toLocaleString('en-US', {maximumFractionDigits:2});
+  return Math.round(n).toLocaleString('en-US') + ' د.ع';
+}
+function mk(t){ var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1); }
+function curItems(){ var k = mk(Date.now()); return S.items.filter(function(i){ return mk(i.t) === k; }); }
+
+function advice(items, total, by){
+  var sal = S.salary || 0, out = [];
+  function add(cls, t){ out.push('<div class="tip ' + cls + '">' + t + '</div>'); }
+  if (!sal) { add('', 'اكتب راتبك فوق عشان أحسب لك النسب وأعطيك نصايح.'); return out.join(''); }
+  if (!items.length) { add('', 'سجّل أول مصروف وتبدأ النصايح تطلع هنا.'); return out.join(''); }
+  var rem = sal - total;
+  if (rem < 0) add('bad', 'صرفت أكثر من راتبك بـ ' + fmt(-rem) + '. وقّف المصاريف غير الضرورية هالشهر.');
+  Object.keys(by).sort(function(a, b){ return by[b] - by[a]; }).forEach(function(k){
+    var lim = CATS[k].cap * sal;
+    if (by[k] > lim) add('bad', CATS[k].n + ': ' + (by[k] / sal * 100).toFixed(0) + '% من راتبك، والمناسب ما يزيد عن ' + Math.round(CATS[k].cap * 100) + '%. قلّل حوالي ' + fmt(by[k] - lim) + '.');
+  });
+  var target = sal * 0.2;
+  if (rem >= target) add('good', 'ممتاز، المتبقي ' + fmt(rem) + ' (' + (rem / sal * 100).toFixed(0) + '% من الراتب)، وهذا فوق هدف الادخار 20%.');
+  else if (rem >= 0) add('', 'هدف الادخار 20% = ' + fmt(target) + '، والمتبقي الآن ' + fmt(rem) + '. تحتاج توفّر ' + fmt(target - rem) + ' زيادة.');
+  var d = new Date();
+  var left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
+  if (rem > 0) add('', 'تقدر تصرف بالمتوسط ' + fmt(rem / left) + ' باليوم لين نهاية الشهر.');
+  return out.join('');
+}
+
+function render(){
+  var items = curItems();
+  var total = items.reduce(function(a, i){ return a + i.a; }, 0);
+  var sal = S.salary || 0, rem = sal - total;
+  $('curBtn').textContent = S.cur === 'IQD' ? 'العملة: دينار' : 'العملة: دولار';
+  $('sSal').textContent = fmt(sal);
+  $('sSpent').textContent = fmt(total);
+  $('sRem').textContent = fmt(rem);
+  $('sRem').className = rem < 0 ? 'neg' : 'pos';
+  var pct = sal > 0 ? total / sal * 100 : 0;
+  $('mainBar').style.width = Math.min(100, pct) + '%';
+  $('mainBar').style.background = pct > 100 ? 'var(--bad)' : 'var(--gold)';
+  $('pct').textContent = sal > 0 ? 'صرفت ' + pct.toFixed(0) + '% من راتبك' : 'اكتب راتبك لتظهر النسبة';
+
+  var by = {};
+  items.forEach(function(i){ by[i.c] = (by[i.c] || 0) + i.a; });
+  var keys = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; });
+  $('cats').innerHTML = keys.length ? keys.map(function(k){
+    var v = by[k], share = total ? v / total * 100 : 0;
+    var p = sal ? (v / sal * 100) : 0;
+    var over = sal && v > CATS[k].cap * sal;
+    return '<div class="row"><div class="h"><span>' + CATS[k].n + '</span><span>' + fmt(v) + '</span></div>' +
+      '<div class="bar"><i style="width:' + share + '%;background:' + CATS[k].c + '"></i></div>' +
+      '<div class="s">' + (sal ? '<span class="' + (over ? 'neg' : '') + '">' + p.toFixed(0) + '% من الراتب</span> · الحد المناسب ' + Math.round(CATS[k].cap * 100) + '%' : share.toFixed(0) + '% من مصاريفك') + '</div></div>';
+  }).join('') : '<div class="empty">ما في مصاريف بعد</div>';
+
+  $('advice').innerHTML = advice(items, total, by);
+
+  $('list').innerHTML = items.length ? items.slice().reverse().map(function(i){
+    return '<div class="it"><div><div>' + esc(i.n) + '</div><small>' + CATS[i.c].n + ' · ' + new Date(i.t).toLocaleDateString('en-GB') + '</small></div>' +
+      '<div style="display:flex;align-items:center;gap:4px"><b>' + fmt(i.a) + '</b><button class="del" data-id="' + i.id + '">×</button></div></div>';
+  }).join('') : '<div class="empty">ما في مصاريف بعد</div>';
+}
+
+// categories dropdown
+$('cat').innerHTML = Object.keys(CATS).map(function(k){ return '<option value="' + k + '">' + CATS[k].n + '</option>'; }).join('');
+if (S.salary) $('salary').value = S.salary;
+
+$('salary').addEventListener('input', function(){
+  var v = num(this.value);
+  S.salary = v > 0 ? v : 0; save(); render();
+});
+$('addBtn').addEventListener('click', function(){
+  var a = num($('amount').value);
+  if (!(a > 0)) { $('amount').focus(); return; }
+  var c = $('cat').value;
+  S.items.push({id: Date.now(), n: $('name').value.trim() || CATS[c].n, a: a, c: c, t: Date.now()});
+  save(); $('name').value = ''; $('amount').value = ''; render();
+});
+$('list').addEventListener('click', function(e){
+  var id = e.target && e.target.getAttribute('data-id');
+  if (!id) return;
+  S.items = S.items.filter(function(i){ return String(i.id) !== id; });
+  save(); render();
+});
+$('curBtn').addEventListener('click', function(){
+  S.cur = S.cur === 'IQD' ? 'USD' : 'IQD'; save(); render();
+});
+var rt;
+$('resetBtn').addEventListener('click', function(){
+  var b = this;
+  if (b.getAttribute('data-sure')) {
+    var k = mk(Date.now());
+    S.items = S.items.filter(function(i){ return mk(i.t) !== k; });
+    save(); render();
+    b.removeAttribute('data-sure'); b.textContent = 'مسح مصاريف هذا الشهر'; clearTimeout(rt);
+  } else {
+    b.setAttribute('data-sure', '1'); b.textContent = 'اضغط مرة ثانية للتأكيد';
+    rt = setTimeout(function(){ b.removeAttribute('data-sure'); b.textContent = 'مسح مصاريف هذا الشهر'; }, 3000);
+  }
+});
+
+render();
+
+// Telegram script loads without blocking the page
+function initTg(){
+  try {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg) return;
+    tg.ready(); tg.expand();
+    var u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (u && u.first_name) $('hello').textContent = 'أهلاً ' + u.first_name;
+    try { tg.setHeaderColor('#163d3a'); tg.setBackgroundColor('#163d3a'); } catch(e) {}
+  } catch(e) {}
+}
+var sc = document.createElement('script');
+sc.src = 'https://telegram.org/js/telegram-web-app.js';
+sc.async = true; sc.onload = initTg;
+document.head.appendChild(sc);
+</script>
 </body>
 </html>
