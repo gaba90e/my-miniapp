@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <title>مصاريفي</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 16px;
+           background: var(--tg-theme-bg-color, #fff);
+           color: var(--tg-theme-text-color, #000); }
+    input { width: 100%; padding: 12px; margin: 6px 0; font-size: 16px;
+            box-sizing: border-box; border-radius: 8px; border: 1px solid #ccc; }
+    button { width: 100%; padding: 12px; font-size: 16px; border: 0;
+             border-radius: 8px; background: #2481cc; color: #fff; }
+    li { padding: 8px 0; border-bottom: 1px solid #8884; }
+  </style>
+</head>
+<body>
+  <h3 id="hello">مرحباً</h3>
+  <input id="name" placeholder="وش صرفت عليه؟">
+  <input id="amount" type="number" placeholder="المبلغ">
+  <button onclick="addExpense()">إضافة</button>
+  <h4>المجموع: <span id="total">0</span></h4>
+  <ul id="list"></ul>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const user = tg.initDataUnsafe?.user;
+    if (user) document.getElementById('hello').textContent = 'مرحباً ' + user.first_name;
+
+    let expenses = [];
+    try { expenses = JSON.parse(localStorage.getItem('expenses') || '[]'); } catch (e) {}
+
+    function render() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      let total = 0;
+      expenses.forEach(e => {
+        total += e.amount;
+        const li = document.createElement('li');
+        li.textContent = e.name + ': ' + e.amount;
+        list.appendChild(li);
+      });
+      document.getElementById('total').textContent = total;
+    }
+
+    function addExpense() {
+      const name = document.getElementById('name').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      if (!name || isNaN(amount)) return;
+      expenses.push({ name, amount });
+      try { localStorage.setItem('expenses', JSON.stringify(expenses)); } catch (e) {}
+      document.getElementById('name').value = '';
+      document.getElementById('amount').value = '';
+      render();
+    }
+    render();
+  </script>
+</body>
+</html>
